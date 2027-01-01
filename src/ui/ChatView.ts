@@ -200,6 +200,8 @@ export class ChatView extends ItemView {
 			void this.handleSend(text);
 		});
 
+		this.refreshTokenContext();
+
 		// フォーカスベースのキーボード対応（モバイル）
 		this.viewportCleanup = setupMobileViewportHandler(container);
 
@@ -224,6 +226,7 @@ export class ChatView extends ItemView {
 			const [providerId, modelId] = this.modelSelector.value.split("::");
 			this.plugin.settings.activeProvider = providerId;
 			this.plugin.settings.activeModel = modelId;
+			this.refreshTokenContext();
 			void this.plugin.saveSettings();
 		});
 
@@ -289,6 +292,7 @@ export class ChatView extends ItemView {
 	/** 設定画面からのモデルリスト更新時に呼ばれる */
 	updateModelSelector(): void {
 		this.populateModelSelector();
+		this.refreshTokenContext();
 	}
 
 	private populateModelSelector(): void {
@@ -423,7 +427,22 @@ export class ChatView extends ItemView {
 		menu.showAtMouseEvent(evt as MouseEvent);
 	}
 
+	// 送信時に取得するノートや検索結果は含めない。入力のたびに履歴を走査しない。
+	private refreshTokenContext(): void {
+		const { activeProvider, activeModel, systemPrompt } = this.plugin.settings;
+		const provider = this.plugin.providerRegistry.get(activeProvider);
+		// カスタムエンドポイントの 128K は仮の値。
+		const limit = activeProvider === "custom" ? undefined
+			: provider?.models.find(model => model.id === activeModel)?.contextWindow;
+		const history = this.messages.reduce((total, message) =>
+			message.role === "system" ? total : total + estimateTokens(message.content), 0);
+		this.chatInput.setTokenContext(
+			history + this.noteContext.getTotalTokens() + estimateTokens(systemPrompt), limit
+		);
+	}
+
 	private updateContextBar(): void {
+		this.refreshTokenContext();
 		this.contextBar.empty();
 		const entries = this.noteContext.getEntries();
 
@@ -510,6 +529,7 @@ export class ChatView extends ItemView {
 			timestamp: Date.now(),
 		};
 		this.messages.push(userMsg);
+		this.refreshTokenContext();
 		void this.renderMessage(userMsg, this.messages.length - 1);
 
 		// LLMプロバイダーを取得
@@ -637,6 +657,7 @@ export class ChatView extends ItemView {
 			generatingEl.remove();
 			this.isGenerating = false;
 			this.abortController = null;
+			this.refreshTokenContext();
 			this.chatInput.enable();
 			this.chatInput.enableSend();
 			this.chatInput.focus();
@@ -1622,6 +1643,7 @@ export class ChatView extends ItemView {
 		}
 
 		// 入力欄にメッセージ内容をセット
+		this.refreshTokenContext();
 		this.chatInput.setValue(msg.content);
 		this.chatInput.focus();
 	}
@@ -1653,6 +1675,7 @@ export class ChatView extends ItemView {
 		this.clearChat();
 		this.currentConversationId = conversation.id;
 		this.messages = [...conversation.messages];
+		this.refreshTokenContext();
 
 		// スコープを復元（未保存の古い会話は設定のデフォルトを使用）
 		const savedScope = conversation.scope ?? this.plugin.settings.contextScope ?? "active";

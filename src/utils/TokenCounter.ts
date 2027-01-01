@@ -38,3 +38,11 @@ export function formatTokenCount(tokens: number): string {
 export function isWithinLimit(tokens: number, limit: number): boolean {
 	return tokens <= limit;
 }
+
+/** 入力中は下書きだけを数え直す。モデルの上限が不明な場合は割合を出さない。 */
+export function inputUsage(draft: string, context: number, windowSize?: number) {
+	const used = context + estimateTokens(draft);
+	const limit = windowSize && Number.isFinite(windowSize) && windowSize > 0 ? windowSize : undefined;
+	const level = limit && used > limit ? "over" : limit && used > limit * 0.8 ? "warning" : "normal";
+	return { used, limit, level };
+}

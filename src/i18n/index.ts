@@ -31,6 +31,11 @@ const translations: Record<Locale, Record<string, string>> = {
 		// Chat input
 		"input.placeholder": "Type a message...",
 		"input.send": "Send",
+		"input.estimate": "≈ {used} / {limit} tokens",
+		"input.estimateUnknown": "≈ {used} tokens · limit unknown",
+		"input.estimateScope": "Estimate for the draft, chat history, attached notes and custom prompt. Excludes automatic context and replies.",
+		"input.near": "Above 80% · ",
+		"input.over": "Over limit · ",
 
 		// Chat messages
 		"message.user": "You",
@@ -322,6 +327,11 @@ const translations: Record<Locale, Record<string, string>> = {
 		// Chat input
 		"input.placeholder": "メッセージを入力...",
 		"input.send": "送信",
+		"input.estimate": "約 {used} / {limit} トークン",
+		"input.estimateUnknown": "約 {used} トークン（上限不明）",
+		"input.estimateScope": "下書き、会話履歴、手動添付ノート、カスタム指示の概算。自動取得する情報と次の回答は含みません。",
+		"input.near": "80%超 · ",
+		"input.over": "上限超過 · ",
 
 		// Chat messages
 		"message.user": "You",
