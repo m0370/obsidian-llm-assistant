@@ -1,9 +1,15 @@
 import { setIcon } from "obsidian";
 import { t } from "../i18n";
+import { inputUsage } from "../utils/TokenCounter";
 
 export class ChatInput {
 	private containerEl: HTMLElement;
 	private textareaEl: HTMLTextAreaElement;
+	private usageEl: HTMLElement;
+	private meterEl: HTMLMeterElement;
+	private countEl: HTMLElement;
+	private contextTokens = 0;
+	private contextWindow?: number;
 	private sendBtn: HTMLButtonElement;
 	private onSend: (text: string) => void;
 	private isComposing = false;
@@ -35,6 +41,10 @@ export class ChatInput {
 		this.sendBtn.addEventListener("click", () => {
 			this.send();
 		});
+
+		this.usageEl = this.containerEl.createDiv({ cls: "llm-input-usage", title: t("input.estimateScope") });
+		this.meterEl = this.usageEl.createEl("meter", { attr: { "aria-label": t("input.estimateScope") } });
+		this.countEl = this.usageEl.createSpan();
 
 		// auto-expand + Sendボタン状態更新
 		this.textareaEl.addEventListener("input", () => {
@@ -74,7 +84,32 @@ export class ChatInput {
 		});
 	}
 
+	setTokenContext(tokens: number, windowSize?: number): void {
+		this.contextTokens = tokens;
+		this.contextWindow = windowSize;
+		this.updateUsage();
+	}
+
+	private updateUsage(): void {
+		const { used, limit, level } = inputUsage(this.textareaEl.value, this.contextTokens, this.contextWindow);
+		this.meterEl.hidden = !limit;
+		if (limit) {
+			this.meterEl.max = limit;
+			this.meterEl.high = limit * 0.8;
+			this.meterEl.optimum = 0;
+			this.meterEl.value = Math.min(used, limit);
+		}
+		const label = limit
+			? t("input.estimate", { used: used.toLocaleString(), limit: limit.toLocaleString() })
+			: t("input.estimateUnknown", { used: used.toLocaleString() });
+		const warning = level === "over" ? t("input.over") : level === "warning" ? t("input.near") : "";
+		this.countEl.setText(warning + label);
+		this.usageEl.toggleClass("is-warning", level === "warning");
+		this.usageEl.toggleClass("is-over", level === "over");
+	}
+
 	private updateSendBtnState(): void {
+		this.updateUsage();
 		this.sendBtn.toggleClass("is-empty", !this.textareaEl.value.trim());
 	}
 
